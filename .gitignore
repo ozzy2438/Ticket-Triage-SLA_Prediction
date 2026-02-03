@@ -1,0 +1,105 @@
+# =============================================================================
+# GITIGNORE - TICKET TRIAGE ML PROJECT
+# =============================================================================
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Data files (large)
+data/raw/*.csv
+data/raw/*.json
+data/processed/*.pkl
+data/processed/*.parquet
+data/embeddings/*.npy
+*.h5
+*.hdf5
+
+# Model checkpoints (large)
+checkpoints/*.pt
+checkpoints/*.pth
+checkpoints/*.ckpt
+*.onnx
+
+# Logs
+logs/
+*.log
+mlruns/
+
+# Test coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Environment variables
+.env
+.env.local
+.env.production
+*.env
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Docker
+.docker/
+
+# Secrets
+secrets/
+*.pem
+*.key
+
+# Documentation build
+docs/_build/
+
+# Profiling
+*.prof
+
+# Cython
+*.c
+*.cpp

@@ -1,0 +1,165 @@
+# =============================================================================
+# DOCKER COMPOSE - TICKET TRIAGE ML SYSTEM
+# =============================================================================
+# 🧒 Çocuğa Anlatım:
+# Docker Compose = Orkestra şefi
+# Birden fazla container'ı (müzisyeni) koordine ediyor.
+# API, veritabanı, monitoring hepsini birlikte başlatıyor.
+#
+# Kullanım:
+#   docker-compose up -d          # Başlat
+#   docker-compose down           # Durdur
+#   docker-compose logs -f api    # Logları izle
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # ===========================================================================
+  # API SERVICE
+  # ===========================================================================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: ticket-triage-api
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+      - MODEL_PATH=/app/checkpoints/best_model.pt
+    volumes:
+      - ./checkpoints:/app/checkpoints:ro
+      - ./logs:/app/logs
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - ticket-network
+
+  # ===========================================================================
+  # API SERVICE - DEVELOPMENT
+  # ===========================================================================
+  api-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: ticket-triage-api-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+    volumes:
+      - ./src:/app/src
+      - ./api:/app/api
+      - ./configs:/app/configs
+      - ./checkpoints:/app/checkpoints
+      - ./logs:/app/logs
+      - ./data:/app/data
+    networks:
+      - ticket-network
+    profiles:
+      - dev
+
+  # ===========================================================================
+  # MONITORING - PROMETHEUS (Metrics Collection)
+  # ===========================================================================
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: ticket-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    restart: unless-stopped
+    networks:
+      - ticket-network
+    profiles:
+      - monitoring
+
+  # ===========================================================================
+  # MONITORING - GRAFANA (Visualization)
+  # ===========================================================================
+  grafana:
+    image: grafana/grafana:latest
+    container_name: ticket-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - ticket-network
+    profiles:
+      - monitoring
+
+  # ===========================================================================
+  # MLFLOW - Experiment Tracking
+  # ===========================================================================
+  mlflow:
+    image: python:3.9-slim
+    container_name: ticket-mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    command: >
+      sh -c "pip install mlflow &&
+             mlflow server --host 0.0.0.0 --port 5000
+             --backend-store-uri sqlite:///mlflow/mlflow.db
+             --default-artifact-root /mlflow/artifacts"
+    restart: unless-stopped
+    networks:
+      - ticket-network
+    profiles:
+      - mlflow
+
+  # ===========================================================================
+  # REDIS - Caching (Optional)
+  # ===========================================================================
+  redis:
+    image: redis:alpine
+    container_name: ticket-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - ticket-network
+    profiles:
+      - cache
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+  ticket-network:
+    driver: bridge
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+  prometheus_data:
+  grafana_data:
+  mlflow_data:
+  redis_data:

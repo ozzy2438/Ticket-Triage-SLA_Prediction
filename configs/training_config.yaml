@@ -1,0 +1,150 @@
+# =============================================================================
+# EĞİTİM KONFİGÜRASYONU
+# =============================================================================
+# 🧒 Çocuğa Anlatım:
+# Bu dosya modelin nasıl öğreneceğini belirliyor.
+# Ne kadar hızlı öğrenecek, kaç kez tekrar edecek, ne zaman duracak...
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# VERİ AYARLARI
+# -----------------------------------------------------------------------------
+data:
+  # NYC 311 veya CFPB veri seti
+  source: "nyc_311"  # nyc_311 veya cfpb
+
+  # Veri bölme oranları
+  train_ratio: 0.6   # %60 eğitim
+  val_ratio: 0.2     # %20 doğrulama
+  test_ratio: 0.2    # %20 test
+
+  # Örnekleme (çok büyük veri setleri için)
+  max_samples: 100000  # Maksimum örnek sayısı (null = tümü)
+
+  # Stratified sampling - sınıf dağılımını korur
+  stratify: true
+
+# -----------------------------------------------------------------------------
+# BATCH VE EPOCH AYARLARI
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# batch_size: Aynı anda kaç örneğe bakacağız (64 kişilik sınıf gibi)
+# epochs: Tüm veriyi kaç kez gözden geçireceğiz
+training:
+  batch_size: 64
+  epochs: 50
+
+  # Gradient accumulation (küçük GPU'lar için)
+  # 4 adım biriktir = efektif batch_size 256
+  gradient_accumulation_steps: 1
+
+# -----------------------------------------------------------------------------
+# OPTIMIZER AYARLARI
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Optimizer modelin "öğrenme stratejisi"
+# learning_rate: Ne kadar büyük adımlarla öğrenecek (çok büyük = unstable)
+optimizer:
+  name: "AdamW"  # Adam with weight decay
+  learning_rate: 0.001  # 1e-3
+  weight_decay: 0.00001  # 1e-5 (L2 regularization)
+  betas: [0.9, 0.999]   # Momentum parametreleri
+  eps: 1e-8             # Sayısal kararlılık için
+
+# -----------------------------------------------------------------------------
+# LEARNING RATE SCHEDULER
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Başta büyük adımlarla öğren, sonra küçük adımlarla ince ayar yap
+# Tıpkı araba kullanırken hedefe yaklaşınca yavaşlamak gibi
+scheduler:
+  name: "ReduceLROnPlateau"
+  mode: "min"        # Loss'u minimize et
+  factor: 0.5        # LR'yi yarıya düşür
+  patience: 3        # 3 epoch iyileşme yoksa düşür
+  min_lr: 1e-6       # Minimum learning rate
+
+# -----------------------------------------------------------------------------
+# EARLY STOPPING
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Model artık öğrenmiyorsa dur - fazla çalışmak bazen zararlı (overfitting)
+early_stopping:
+  enabled: true
+  patience: 5         # 5 epoch iyileşme yoksa dur
+  min_delta: 0.001    # Minimum iyileşme miktarı
+  monitor: "val_loss" # Neyi izliyoruz?
+
+# -----------------------------------------------------------------------------
+# LOSS FONKSİYONU AĞIRLIKLARI
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# İki görevimiz var ama eşit önemde değiller
+# alpha, beta, gamma ile hangisine ne kadar önem verdiğimizi ayarlıyoruz
+loss:
+  # Classification (Routing) ağırlığı
+  alpha: 1.0
+
+  # Regression (SLA) ağırlığı
+  beta: 0.5
+
+  # Uncertainty regularization ağırlığı
+  gamma: 0.1
+
+  # Huber Loss delta (regression için)
+  huber_delta: 10.0
+
+  # Class weighting (dengesiz sınıflar için)
+  use_class_weights: true
+
+# -----------------------------------------------------------------------------
+# GRADIENT CLIPPING
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Gradient'ler çok büyürse model "patlar" - bunu önlemek için sınır koyuyoruz
+gradient_clipping:
+  enabled: true
+  max_norm: 1.0
+
+# -----------------------------------------------------------------------------
+# CHECKPOINTING
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Oyun kaydetme gibi - en iyi modeli saklıyoruz
+checkpointing:
+  save_best: true
+  save_last: true
+  save_every_n_epochs: 5
+  checkpoint_dir: "checkpoints"
+
+# -----------------------------------------------------------------------------
+# LOGGING
+# -----------------------------------------------------------------------------
+logging:
+  log_every_n_steps: 100
+  use_wandb: false  # Weights & Biases
+  use_mlflow: true  # MLflow
+  experiment_name: "ticket-triage-sla"
+
+# -----------------------------------------------------------------------------
+# SLA AYARLARI
+# -----------------------------------------------------------------------------
+sla:
+  # SLA ihlal eşiği (saat)
+  breach_threshold: 48
+
+  # Kritik SLA eşikleri (çoklu)
+  critical_thresholds: [24, 48, 72]
+
+# -----------------------------------------------------------------------------
+# HUMAN-IN-THE-LOOP AYARLARI
+# -----------------------------------------------------------------------------
+hitl:
+  # Confidence eşiği - bunun altında operatöre sor
+  confidence_threshold: 0.7
+
+  # Novelty eşiği - bunun üstünde "yeni konu" alarmı
+  novelty_threshold: 0.3
+
+  # Top-2 fark eşiği - ilk iki tahmin çok yakınsa sor
+  top2_diff_threshold: 0.15

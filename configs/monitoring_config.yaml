@@ -1,0 +1,128 @@
+# =============================================================================
+# MONİTORİNG KONFİGÜRASYONU
+# =============================================================================
+# 🧒 Çocuğa Anlatım:
+# Model canlıya çıktıktan sonra onu izlememiz lazım.
+# Arabada motor ışığı gibi - bir sorun olunca alarm veriyor.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# DATA DRIFT (Veri Kayması)
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Gelen ticket'lar değişti mi? Yeni konular mı çıktı?
+# Örneğin kış aylarında "ısıtma" şikayetleri artar
+data_drift:
+  enabled: true
+
+  # Z-score eşiği - embedding'lerde ne kadar sapma olursa alarm?
+  z_score_threshold: 2.0
+
+  # İzleme penceresi (günlük veri)
+  window_size: 1000  # Son 1000 ticket
+
+  # Kontrol sıklığı
+  check_frequency: "hourly"  # hourly, daily, weekly
+
+# -----------------------------------------------------------------------------
+# PREDICTION DRIFT (Tahmin Kayması)
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Model tahminleri değişti mi? Normalde %20 IT, %15 HR ama şimdi farklı mı?
+prediction_drift:
+  enabled: true
+
+  # KL Divergence eşiği
+  kl_divergence_threshold: 0.1
+
+  # Chi-square test p-value
+  chi_square_p_threshold: 0.05
+
+# -----------------------------------------------------------------------------
+# PERFORMANCE DRIFT (Performans Kayması)
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Model doğruluk oranı düştü mü? (Ground truth gerektirir)
+performance_drift:
+  enabled: true
+
+  # Minimum kabul edilebilir metrikler
+  min_accuracy: 0.70
+  min_macro_f1: 0.60
+  max_mae_hours: 24
+  min_breach_recall: 0.80
+
+  # Uyarı ve kritik seviyeleri
+  warning_drop_percent: 5   # %5 düşüş = uyarı
+  critical_drop_percent: 10 # %10 düşüş = kritik alarm
+
+# -----------------------------------------------------------------------------
+# NOVELTY DETECTION (Yenilik Algılama)
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# Daha önce hiç görmediğimiz bir konu mu?
+# Belki yeni bir ürün çıktı, yeni bir sorun türü var
+novelty_detection:
+  enabled: true
+
+  # Novelty score eşiği
+  novelty_threshold: 3.0
+
+  # Yüksek novelty oranı alarmı
+  high_novelty_rate_threshold: 0.10  # %10'dan fazla yeni konu = alarm
+
+# -----------------------------------------------------------------------------
+# SLA BREACH MONİTORİNG
+# -----------------------------------------------------------------------------
+# 🧒 Çocuğa Anlatım:
+# SLA ihlalleri arttı mı? Ceza yememek için izlememiz lazım
+sla_monitoring:
+  enabled: true
+
+  # Günlük SLA ihlal oranı eşiği
+  daily_breach_rate_threshold: 0.15  # %15'ten fazla ihlal = alarm
+
+  # Departman bazlı izleme
+  department_level: true
+
+# -----------------------------------------------------------------------------
+# ALARM KANALLARI
+# -----------------------------------------------------------------------------
+alerting:
+  # E-posta bildirimleri
+  email:
+    enabled: false
+    recipients: ["ml-team@company.com"]
+    smtp_server: "smtp.company.com"
+
+  # Slack bildirimleri
+  slack:
+    enabled: false
+    webhook_url: ""
+    channel: "#ml-alerts"
+
+  # Log dosyası
+  log_file:
+    enabled: true
+    path: "logs/monitoring.log"
+
+# -----------------------------------------------------------------------------
+# RAPOR AYARLARI
+# -----------------------------------------------------------------------------
+reporting:
+  # Günlük rapor
+  daily_report:
+    enabled: true
+    time: "09:00"
+    include_plots: true
+
+  # Haftalık özet
+  weekly_summary:
+    enabled: true
+    day: "monday"
+    time: "10:00"
+
+  # Dashboard
+  dashboard:
+    enabled: true
+    port: 8501  # Streamlit

@@ -1,0 +1,77 @@
+# =============================================================================
+# MODEL KONFİGÜRASYONU
+# =============================================================================
+# 🧒 Çocuğa Anlatım:
+# Bu dosya modelin "beyin yapısını" tanımlıyor.
+# Kaç nöron olacak, ne kadar dropout uygulayacağız...
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# METİN ENCODER (Text Encoder)
+# -----------------------------------------------------------------------------
+# Metin verilerini sayılara çeviren kısım
+text_encoder:
+  # Transformer modeli - cümleleri anlamlandırıyor
+  # all-MiniLM-L6-v2: Hızlı ve etkili, 384 boyutlu çıktı
+  model_name: "sentence-transformers/all-MiniLM-L6-v2"
+  embedding_dim: 384  # Çıktı vektör boyutu
+  max_length: 128     # Maksimum kelime sayısı (uzun metinler kesilir)
+
+  # MLP katmanları (TF-IDF kullanılırsa)
+  mlp_hidden_dims: [256, 128]  # Gizli katman boyutları
+
+# -----------------------------------------------------------------------------
+# TABULAR ENCODER (Tablo Verisi Encoder)
+# -----------------------------------------------------------------------------
+# Sayısal ve kategorik özellikleri işleyen kısım
+tabular_encoder:
+  input_dim: 6        # Özellik sayısı (saat, gün, ay, weekend, business_hours, zip)
+  hidden_dims: [64, 32]  # Gizli katman boyutları
+
+# -----------------------------------------------------------------------------
+# SHARED BACKBONE (Ortak Omurga)
+# -----------------------------------------------------------------------------
+# Her iki görev için ortak özellik çıkarıcı
+# 🧒 Çocuğa Anlatım: İki görev aynı "beyni" paylaşıyor
+shared_backbone:
+  hidden_dims: [256, 128]  # Gizli katman boyutları
+  activation: "relu"        # Aktivasyon fonksiyonu (ReLU = max(0, x))
+
+# -----------------------------------------------------------------------------
+# CLASSIFICATION HEAD (Sınıflandırma Kafası)
+# -----------------------------------------------------------------------------
+# Routing görevi için - "Hangi departmana gitmeli?"
+classification_head:
+  hidden_dim: 64
+  num_classes: 50  # Varsayılan departman sayısı (veri setine göre değişir)
+
+# -----------------------------------------------------------------------------
+# REGRESSION HEAD (Regresyon Kafası)
+# -----------------------------------------------------------------------------
+# SLA görevi için - "Kaç saatte çözülür?"
+regression_head:
+  hidden_dim: 64
+  output_dim: 1  # Tek değer: SLA süresi (saat)
+
+# -----------------------------------------------------------------------------
+# UNCERTAINTY HEAD (Belirsizlik Kafası)
+# -----------------------------------------------------------------------------
+# Kalibrasyon için - "Ne kadar eminim?"
+uncertainty_head:
+  hidden_dim: 32
+  output_range: [0, 1]  # Sigmoid çıktısı
+
+# -----------------------------------------------------------------------------
+# REGULARIZATION (Düzenleme)
+# -----------------------------------------------------------------------------
+# Overfitting'i önlemek için
+regularization:
+  dropout_rate: 0.3    # Her adımda %30 nöron kapatılır
+  weight_decay: 1e-5   # L2 regularization
+
+# -----------------------------------------------------------------------------
+# GENEL AYARLAR
+# -----------------------------------------------------------------------------
+general:
+  random_seed: 42  # Tekrarlanabilirlik için sabit tohum
+  device: "auto"   # auto, cuda, cpu
